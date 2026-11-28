@@ -1,4 +1,4 @@
-// Arina Ovcharenko - Lab 11
+// Arina Ovcharenko - Lab 12
 
 // Feature detection for localStorage (it can be blocked in some browsers)
 function storageAvailable(): boolean {
@@ -20,10 +20,20 @@ function save(key: string, value: string): void {
   }
 }
 
-// Apply a saved theme preference immediately on load
-if (loadSaved("theme") === "dark") {
-  document.body.classList.add("dark");
+// Part 4: literal union type for the only two valid themes
+type Theme = "light" | "dark";
+
+function getStoredTheme(): Theme {
+  return loadSaved("theme") === "dark" ? "dark" : "light";
 }
+
+// Apply a saved theme preference immediately on load
+function applyStoredTheme(): void {
+  if (getStoredTheme() === "dark") {
+    document.body.classList.add("dark");
+  }
+}
+applyStoredTheme();
 
 // Lab 7 basics
 const studentName = "Ada";
@@ -39,7 +49,7 @@ const goals: string[] = [
   "Build real-world web projects",
   "Get comfortable with Git and GitHub workflows"
 ];
-const goalsList = document.querySelector("#goals-list");
+const goalsList = document.querySelector<HTMLUListElement>("#goals-list");
 
 if (goalsList) {
   goals.forEach(function(goal: string) {
@@ -52,9 +62,11 @@ if (goalsList) {
 }
 
 // Like counter elements
-const likeBtn = document.querySelector("#like-btn");
-const likeCount = document.querySelector("#like-count");
-const likeMessage = document.querySelector("#like-message");
+const likeBtn = document.querySelector<HTMLButtonElement>("#like-btn");
+const likeCount =
+  document.querySelector<HTMLParagraphElement>("#like-count");
+const likeMessage =
+  document.querySelector<HTMLParagraphElement>("#like-message");
 
 // Part 2: LikeCounter with explicit method return types
 const LikeCounter = {
@@ -76,13 +88,24 @@ function incrementLikes(): void {
   LikeCounter.increment();
 }
 
+// Part 2: union type narrowed with typeof
+function formatLikes(value: number | string): string {
+  if (typeof value === "string") {
+    return `${parseInt(value, 10)} likes`;
+  }
+  return `${value} likes`;
+}
+
+console.log(formatLikes(7));      // "7 likes"
+console.log(formatLikes("7"));    // "7 likes"
+
 function updateLikeDisplay(count: number): void {
   if (!likeCount || !likeMessage) {
     console.warn("like-count or like-message not found on this page");
     return;
   }
 
-  likeCount.textContent = `${count} likes`;
+  likeCount.textContent = formatLikes(count);
 
   if (count >= 10) {
     likeMessage.textContent = "Wow, thanks for all the likes!";
@@ -93,14 +116,14 @@ function updateLikeDisplay(count: number): void {
   }
 }
 
-if (likeBtn) {
+if (likeBtn && likeCount) {
   likeBtn.addEventListener("click", incrementLikes);
 } else {
-  console.warn("like-btn not found on this page");
+  console.warn("Like button or count element missing from the page");
 }
 
 // Dark mode toggle with saved preference
-const themeBtn = document.querySelector("#theme-btn");
+const themeBtn = document.querySelector<HTMLButtonElement>("#theme-btn");
 
 if (themeBtn) {
   themeBtn.addEventListener("click", function(): void {
@@ -138,8 +161,9 @@ interface CatFact {
 }
 
 // Fetch a random fact with loading and error states
-const factBtn = document.querySelector("#fact-btn");
-const factDisplay = document.querySelector("#fact-display");
+const factBtn = document.querySelector<HTMLButtonElement>("#fact-btn");
+const factDisplay =
+  document.querySelector<HTMLParagraphElement>("#fact-display");
 
 async function loadFact(): Promise<void> {
   if (!factDisplay) {
@@ -169,9 +193,18 @@ if (factBtn && factDisplay) {
   console.warn("fact-btn or fact-display not found on this page");
 }
 
+// Part 3: location shape with one optional property
+interface UserLocation {
+  latitude: number;
+  longitude: number;
+  accuracy?: number;
+}
+
 // Lab 10: Geolocation API with success, denied, and unsupported handling
-const locationBtn = document.querySelector("#location-btn");
-const locationDisplay = document.querySelector("#location-display");
+const locationBtn =
+  document.querySelector<HTMLButtonElement>("#location-btn");
+const locationDisplay =
+  document.querySelector<HTMLParagraphElement>("#location-display");
 
 if (locationBtn && locationDisplay) {
   locationBtn.addEventListener("click", function(): void {
@@ -181,9 +214,13 @@ if (locationBtn && locationDisplay) {
     }
 
     navigator.geolocation.getCurrentPosition(function(position: GeolocationPosition): void {
-      const lat = position.coords.latitude.toFixed(2);
-      const lon = position.coords.longitude.toFixed(2);
-      locationDisplay.textContent = `You're near ${lat}, ${lon}`;
+      const here: UserLocation = {
+        latitude: position.coords.latitude,
+        longitude: position.coords.longitude,
+        accuracy: position.coords.accuracy,
+      };
+      locationDisplay.textContent =
+        `You're near ${here.latitude.toFixed(2)}, ${here.longitude.toFixed(2)}`;
     }, function(error: GeolocationPositionError): void {
       locationDisplay.textContent = "Location access was denied.";
       console.warn(error);
