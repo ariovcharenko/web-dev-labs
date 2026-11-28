@@ -1,5 +1,5 @@
 "use strict";
-// Arina Ovcharenko - Lab 11
+// Arina Ovcharenko - Lab 12
 // Feature detection for localStorage (it can be blocked in some browsers)
 function storageAvailable() {
     try {
@@ -18,10 +18,16 @@ function save(key, value) {
         localStorage.setItem(key, value);
     }
 }
-// Apply a saved theme preference immediately on load
-if (loadSaved("theme") === "dark") {
-    document.body.classList.add("dark");
+function getStoredTheme() {
+    return loadSaved("theme") === "dark" ? "dark" : "light";
 }
+// Apply a saved theme preference immediately on load
+function applyStoredTheme() {
+    if (getStoredTheme() === "dark") {
+        document.body.classList.add("dark");
+    }
+}
+applyStoredTheme();
 // Lab 7 basics
 const studentName = "Ada";
 let labsCompleted = 6;
@@ -66,12 +72,21 @@ LikeCounter.render();
 function incrementLikes() {
     LikeCounter.increment();
 }
+// Part 2: union type narrowed with typeof
+function formatLikes(value) {
+    if (typeof value === "string") {
+        return `${parseInt(value, 10)} likes`;
+    }
+    return `${value} likes`;
+}
+console.log(formatLikes(7)); // "7 likes"
+console.log(formatLikes("7")); // "7 likes"
 function updateLikeDisplay(count) {
     if (!likeCount || !likeMessage) {
         console.warn("like-count or like-message not found on this page");
         return;
     }
-    likeCount.textContent = `${count} likes`;
+    likeCount.textContent = formatLikes(count);
     if (count >= 10) {
         likeMessage.textContent = "Wow, thanks for all the likes!";
     }
@@ -82,11 +97,11 @@ function updateLikeDisplay(count) {
         likeMessage.textContent = "";
     }
 }
-if (likeBtn) {
+if (likeBtn && likeCount) {
     likeBtn.addEventListener("click", incrementLikes);
 }
 else {
-    console.warn("like-btn not found on this page");
+    console.warn("Like button or count element missing from the page");
 }
 // Dark mode toggle with saved preference
 const themeBtn = document.querySelector("#theme-btn");
@@ -153,9 +168,13 @@ if (locationBtn && locationDisplay) {
             return;
         }
         navigator.geolocation.getCurrentPosition(function (position) {
-            const lat = position.coords.latitude.toFixed(2);
-            const lon = position.coords.longitude.toFixed(2);
-            locationDisplay.textContent = `You're near ${lat}, ${lon}`;
+            const here = {
+                latitude: position.coords.latitude,
+                longitude: position.coords.longitude,
+                accuracy: position.coords.accuracy,
+            };
+            locationDisplay.textContent =
+                `You're near ${here.latitude.toFixed(2)}, ${here.longitude.toFixed(2)}`;
         }, function (error) {
             locationDisplay.textContent = "Location access was denied.";
             console.warn(error);
